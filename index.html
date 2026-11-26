@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>電話叫外賣模擬器（心光恩望學校）</title>
+  <style>
+    :root {
+      --bg-color: #050811;
+      --card-bg: #111827;
+      --sub-card-bg: #1E293B;
+      --text-main: #FFFFFF;
+      --text-accent: #FFFF00;
+      --text-cyan: #22D3EE;
+      --border-main: #FACC15;
+    }
+
+    body.light-mode {
+      --bg-color: #F4F7FB;
+      --card-bg: #FFFFFF;
+      --sub-card-bg: #E2E8F0;
+      --text-main: #0F172A;
+      --text-accent: #002868;
+      --text-cyan: #0369A1;
+      --border-main: #002868;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+      gap: 10px;
+    }
+
+    input, select, textarea, #teacherScrollArea {
+      user-select: auto;
+      -webkit-user-select: auto;
+      touch-action: pan-y;
+    }
+
+    .big-btn {
+      transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    .big-btn:active {
+      transform: scale(0.97);
+    }
+
+    .speaking-glow {
+      border-color: #FFFFFF !important;
+      box-shadow: 0 0 0 8px #FFFF00, 0 0 48px rgba(255, 255, 0, 0.95) !important;
+      transform: scale(1.015);
+    }
+
+    /* 頂部語音提示條 */
+    header {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: var(--card-bg);
+      border: 4px solid var(--border-main);
+      border-radius: 26px;
+      padding: 10px 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .prompt-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      padding: 0;
+      min-width: 0;
+    }
+
+    #promptIcon {
+      font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+      flex-shrink: 0;
+    }
+
+    #promptText {
+      font-size: clamp(1.15rem, 2.4vw, 1.85rem);
+      font-weight: 900;
+      color: var(--text-accent);
+      line-height: 1.3;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .replay-btn {
+      background: #22D3EE;
+      color: #020617;
+      font-weight: 900;
+      padding: 10px 16px;
+      border-radius: 18px;
+      border: 2px solid #FFFFFF;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+    }
+
+    .settings-btn {
+      background: #334155;
+      color: #FFFFFF;
+      font-weight: 900;
+      padding: 10px 14px;
+      border-radius: 18px;
+      border: 2px solid #94A3B8;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+    }
+
+    /* 主舞台 */
+    main {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .step-section {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    .step-section.active {
+      display: flex;
+    }
+
+    /* 第 1 頁：打電話 */
+    #stepCall {
+      align-items: center;
+      justify-content: center;
+    }
+
+    #callPhoneBtn {
+      width: 100%;
+      max-width: 880px;
+      height: 100%;
+      max-height: 540px;
+      background: #22C55E;
+      color: #020617;
+      border: 8px solid #FFFFFF;
+      border-radius: 44px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(34, 197, 94, 0.45);
+    }
+
+    .call-icon {
+      font-size: clamp(5.5rem, 14vh, 9.5rem);
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    .call-title {
+      font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    #callSubHint {
+      font-size: clamp(1.1rem, 2.3vw, 1.75rem);
+      font-weight: 800;
+      background: rgba(2, 6, 23, 0.18);
+      padding: 10px 20px;
+      border-radius: 18px;
+    }
+
+    /* 第 2 頁：兩張食物二選一（強制左右並排，圖片佔卡片四分之三） */
+    #stepPickFood {
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #twoFoodChoicesGrid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .food-card {
+      height: 100%;
+      min-height: 0;
+      background-color: var(--card-bg);
+      border-width: 8px;
+      border-style: solid;
+      border-radius: 34px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .food-card.border-yellow { border-color: #FACC15; }
+    .food-card.border-cyan { border-color: #22D3EE; }
+    .food-card.selected-once {
+      background-color: var(--sub-card-bg);
+    }
+
+    .food-img-wrap {
+      width: 100%;
+      flex: 3;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 0;
+    }
+
+    .food-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 18px;
+    }
+
+    .food-emoji {
+      font-size: clamp(8.5rem, 26vh, 16rem);
+      line-height: 1;
+    }
+
+    .food-footer {
+      width: 100%;
+      flex: 1;
+      max-height: 25%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .food-name {
+      margin: 0 0 6px 0;
+      font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+      font-weight: 900;
+      color: var(--text-accent);
+      line-height: 1.15;
+    }
+
+    .food-badge {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 16px;
+      font-weight: 900;
+      font-size: clamp(1rem, 1.8vw, 1.35rem);
+      background: #1E293B;
+      color: #E2E8F0;
+      border: 2px solid #475569;
+    }
+
+    .food-badge.ready {
+      background: #4ADE80;
+      color: #020617;
+      border-color: #FFFFFF;
+    }
+
+    .bottom-nav-wrap {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .swap-pair-btn {
+      background: var(--sub-card-bg);
+      color: var(--text-cyan);
+      font-weight: 900;
+      padding: 10px 26px;
+      border-radius: 22px;
+      border: 4px solid #22D3EE;
+      font-size: clamp(1.1rem, 2vw, 1.5rem);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 第 3 頁：送去學校（校舍圖片佔據畫面四分之三） */
+    #stepPickSchool {
+      max-width: 1060px;
+      width: 100%;
+      margin: 0 auto;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #schoolConfirmBtn {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--card-bg);
+      border: 8px solid #22D3EE;
+      border-radius: 36px;
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    #schoolVisualBox {
+      width: 100%;
+      flex: 3;
+      min-height: 0;
+      border-radius: 24px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 4px solid #22D3EE;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(8rem, 26vh, 15rem);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    #schoolVisualBox img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .school-footer {
+      width: 100%;
+      flex: 1;
+      max-height: 25%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .school-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .school-label {
+      font-size: clamp(1.25rem, 2.3vw, 1.85rem);
+      font-weight: 800;
+      color: var(--text-cyan);
+    }
+
+    #schoolBigName {
+      margin: 0;
+      font-size: clamp(1.9rem, 3.8vw, 3.1rem);
+      font-weight: 900;
+      color: var(--text-accent);
+      line-height: 1.15;
+    }
+
+    #schoolActionBadge {
+      width: 100%;
+      max-width: 680px;
+      background: #FACC15;
+      color: #020617;
+      font-weight: 900;
+      padding: 10px 18px;
+      border-radius: 20px;
+      border: 4px solid #FFFFFF;
+      font-size: clamp(1.15rem, 2.2vw, 1.65rem);
+    }
+
+    #schoolActionBadge.confirmed-once {
+      background: #4ADE80;
+    }
+
+    .back-btn {
+      background: var(--sub-card-bg);
+      color: var(--text-main);
+      font-weight: 900;
+      padding: 10px 24px;
+      border-radius: 22px;
+      border: 4px solid #64748B;
+      font-size: clamp(1.05rem, 1.9vw, 1.4rem);
+      align-self: center;
+      flex-shrink: 0;
+    }
+
+    /* 第 4 頁：請耐心等待 */
+    #stepWaiting, #stepDone {
+      max-width: 880px;
+      margin: 0 auto;
+      justify-content: center;
+    }
+
+    .status-card {
+      background: var(--card-bg);
+      border-width: 8px;
+      border-style: solid;
+      border-radius: 40px;
+      padding: 26px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      height: 100%;
+      max-height: 540px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .status-card.amber { border-color: #FBBF24; }
+    .status-card.green { border-color: #4ADE80; }
+
+    .status-emojis {
+      font-size: clamp(3.5rem, 9vh, 5.5rem);
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .bounce {
+      display: inline-block;
+      animation: bounceAnim 1.2s infinite ease-in-out;
+    }
+
+    @keyframes bounceAnim {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    .wait-title {
+      margin: 0;
+      font-size: clamp(2.3rem, 5vw, 3.8rem);
+      font-weight: 900;
+      color: #FBBF24;
+    }
+
+    body.light-mode .wait-title { color: #B45309; }
+
+    .status-desc {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.8vw, 2.15rem);
+      font-weight: 900;
+      line-height: 1.4;
+    }
+
+    .arrive-area {
+      padding-top: 14px;
+      border-top: 2px solid #334155;
+    }
+
+    .arrive-hint {
+      margin: 0 0 12px 0;
+      font-size: clamp(1.05rem, 2vw, 1.45rem);
+      font-weight: 800;
+      color: var(--text-cyan);
+    }
+
+    .arrive-btn {
+      width: 100%;
+      background: #4ADE80;
+      color: #020617;
+      font-weight: 900;
+      padding: 18px 24px;
+      border-radius: 26px;
+      border: 4px solid #FFFFFF;
+      font-size: clamp(1.4rem, 3vw, 2.25rem);
+    }
+
+    /* 第 5 頁：完成 */
+    .done-title {
+      margin: 0;
+      font-size: clamp(2rem, 4.4vw, 3.3rem);
+      font-weight: 900;
+      color: var(--text-accent);
+    }
+
+    .done-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .done-grid { grid-template-columns: 1fr; }
+    }
+
+    .thank-btn {
+      background: #22D3EE;
+      color: #020617;
+      font-weight: 900;
+      padding: 18px 20px;
+      border-radius: 26px;
+      border: 4px solid #FFFFFF;
+      font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+    }
+
+    .restart-btn {
+      background: #FACC15;
+      color: #020617;
+      font-weight: 900;
+      padding: 18px 20px;
+      border-radius: 26px;
+      border: 4px solid #FFFFFF;
+      font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+    }
+
+    /* 老師設定彈窗 */
+    #teacherModal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    #teacherModal.open {
+      display: flex;
+    }
+
+    #teacherScrollArea {
+      background: #0F172A;
+      color: #FFFFFF;
+      border: 4px solid #64748B;
+      border-radius: 28px;
+      max-width: 820px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #334155;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      position: sticky;
+      top: -20px;
+      background: #0F172A;
+      z-index: 10;
+      padding-top: 6px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: #FACC15;
+    }
+
+    .close-modal-btn {
+      background: #FACC15;
+      color: #020617;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 16px;
+      font-weight: 900;
+      font-size: 1.1rem;
+    }
+
+    .setting-box {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .setting-title {
+      display: block;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: #FACC15;
+      margin-bottom: 10px;
+    }
+
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .text-inp, .select-inp {
+      background: #020617;
+      color: #FFFFFF;
+      border: 2px solid #38BDF8;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .action-pill {
+      background: #22D3EE;
+      color: #020617;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 900;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .action-pill.green { background: #4ADE80; }
+    .action-pill.gray { background: #475569; color: #FFFFFF; }
+    .action-pill.red { background: #EF4444; color: #FFFFFF; }
+
+    .editor-item {
+      background: #0F172A;
+      border: 2px solid #334155;
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .editor-thumb {
+      width: 84px;
+      height: 84px;
+      background: #1E293B;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .editor-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 90;
+      font-size: 2.2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部語音提示條 -->
+  <header>
+    <button type="button" onclick="repeatCurrentPrompt()" class="big-btn prompt-btn">
+      <span id="promptIcon">🗣️</span>
+      <span id="promptText">請撳下面特大綠色按鈕，打電話叫外賣！</span>
+    </button>
+
+    <div class="header-actions">
+      <button type="button" onclick="repeatCurrentPrompt()" class="big-btn replay-btn">🔊 再聽一次</button>
+      <button type="button" id="teacherBtn" class="big-btn settings-btn" title="老師設定">⚙️ 設定</button>
+    </div>
+  </header>
+
+  <!-- iPad 滿版主舞台 -->
+  <main>
+
+    <!-- 第 1 頁：撳一掣模擬打電話 -->
+    <section id="stepCall" class="step-section active">
+      <button type="button" id="callPhoneBtn" onclick="makePhoneCall()" class="big-btn">
+        <span class="call-icon">📞</span>
+        <span class="call-title">打電話叫外賣</span>
+        <span id="callSubHint">（撳一掣，系統幫你講：「你好，我想叫外賣」）</span>
+      </button>
+    </section>
+
+    <!-- 第 2 頁：兩張特大食物卡片二選一 -->
+    <section id="stepPickFood" class="step-section">
+      <div id="twoFoodChoicesGrid"></div>
+      <div class="bottom-nav-wrap">
+        <button type="button" onclick="nextFoodPair()" class="big-btn swap-pair-btn">
+          <span>🔄</span>
+          <span>換另外兩款食物</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 第 3 頁：送去邊間學校（心光恩望學校） -->
+    <section id="stepPickSchool" class="step-section">
+      <button type="button" id="schoolConfirmBtn" onclick="handleSchoolClick()" class="big-btn">
+        <div id="schoolVisualBox">🏫</div>
+        <div class="school-footer">
+          <div class="school-title-row">
+            <span class="school-label">📍 送去：</span>
+            <h2 id="schoolBigName">心光恩望學校</h2>
+          </div>
+          <div id="schoolActionBadge">👆 撳一下聽地址，再撳多一次確認！</div>
+        </div>
+      </button>
+
+      <button type="button" onclick="backToFood()" class="big-btn back-btn">
+        ⬅️ 返轉頭換食物
+      </button>
+    </section>
+
+    <!-- 第 4 頁：請耐心等待（課室角色扮演） -->
+    <section id="stepWaiting" class="step-section">
+      <div class="status-card amber">
+        <div class="status-emojis">
+          <span class="bounce">⏳</span>
+          <span>🛵</span>
+          <span>🏫</span>
+        </div>
+
+        <h2 class="wait-title">請耐心等待…</h2>
+
+        <p id="waitingOrderInfo" class="status-desc">
+          外賣員正在送「壽司」去「心光恩望學校」
+        </p>
+
+        <div class="arrive-area">
+          <p class="arrive-hint">（等扮演外賣員嘅同學送到面前，就撳下面綠色大掣！）</p>
+          <button type="button" onclick="arriveAtSchool()" class="big-btn arrive-btn">
+            🚪 叮咚！外賣送到啦！
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 5 頁：外賣員送到完成畫面 -->
+    <section id="stepDone" class="step-section">
+      <div class="status-card green">
+        <div class="status-emojis">🎉 😋 👏</div>
+
+        <h2 id="doneHeadline" class="done-title">外賣送到心光恩望學校啦！</h2>
+
+        <p id="doneSummary" class="status-desc">多謝外賣員同學，辛苦晒！</p>
+
+        <div class="done-grid">
+          <button type="button" onclick="speakThankYou()" class="big-btn thank-btn">
+            🙏 幫我講「多謝晒！」
+          </button>
+          <button type="button" onclick="goHome()" class="big-btn restart-btn">
+            🔄 再玩一次
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 老師設定與 iPad 相簿上傳面板 -->
+  <div id="teacherModal">
+    <div id="teacherScrollArea">
+      <div class="modal-header">
+        <h2>👩‍🏫 老師設定與相片上傳</h2>
+        <button type="button" id="closeTeacherBtn" class="big-btn close-modal-btn">✅ 儲存並關閉</button>
+      </div>
+
+      <!-- 1. 廣東話女聲選擇 -->
+      <div class="setting-box">
+        <label class="setting-title">1. 廣東話語音聲線（預設鎖定 Google 粵語）</label>
+        <div class="flex-row">
+          <select id="voiceSelect" class="select-inp">
+            <option value="">自動鎖定 Google 粵語（香港）</option>
+          </select>
+          <button type="button" onclick="testVoiceSample()" class="big-btn action-pill">🔊 試聽 Google 粵語</button>
+        </div>
+        <p style="font-size:0.88rem;color:#CBD5E1;margin:8px 0 0 0;">
+          💡 系統已優先鎖定「Google 粵語（香港）」發音；如使用 iPad Safari 並未顯示 Google 粵語，可改用 Chrome 瀏覽器或於 iPad 輔助使用下載香港粵語語音。
+        </p>
+      </div>
+
+      <!-- 2. 學校名稱與相片 -->
+      <div class="setting-box">
+        <label class="setting-title">2. 送貨學校名稱與相片（支援 GitHub 檔名 school.png 或 iPad 相簿）</label>
+        <div class="flex-row">
+          <input id="schoolNameInput" type="text" value="心光恩望學校" class="text-inp" />
+          <label for="schoolImgUpload" class="big-btn action-pill">📸 iPad 相簿選校舍相</label>
+          <input type="file" id="schoolImgUpload" accept="image/*" style="display:none;" />
+          <button type="button" onclick="clearSchoolImg()" class="action-pill gray">用專案圖 / 預設圖示</button>
+        </div>
+      </div>
+
+      <!-- 3. 畫面高對比配色 -->
+      <div class="setting-box">
+        <label class="setting-title">3. 畫面高對比配色</label>
+        <div class="flex-row">
+          <button type="button" onclick="setTheme('dark')" class="big-btn action-pill" style="background:#020617;color:#FACC15;border:2px solid #FACC15;flex:1;">黑底黃字（低視能首選）</button>
+          <button type="button" onclick="setTheme('light')" class="big-btn action-pill" style="background:#FFFFFF;color:#0F172A;border:2px solid #94A3B8;flex:1;">白底黑字（投影推薦）</button>
+        </div>
+      </div>
+
+      <!-- 4. 外賣食物圖片與名稱 -->
+      <div class="setting-box">
+        <div class="flex-row" style="justify-content:space-between;margin-bottom:10px;">
+          <label class="setting-title" style="margin:0;">4. 外賣食物圖片與名稱（支援 food1.png ~ food4.png 或 iPad 相簿）</label>
+          <label for="batchFoodUpload" class="big-btn action-pill green">📸 從 iPad 相簿一次選多張相</label>
+          <input type="file" id="batchFoodUpload" accept="image/*" multiple style="display:none;" />
+        </div>
+        <div id="foodEditorList"></div>
+        <div class="flex-row" style="margin-top:10px;">
+          <button type="button" onclick="addNewFood()" class="big-btn action-pill">➕ 新增一款食物</button>
+          <button type="button" onclick="resetFoods()" class="big-btn action-pill gray">🔄 恢復預設食物</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. 預設資料（支援 GitHub 專案內的 .png 圖檔或 iPad 相簿相片） ====================
+    const DEFAULT_FOODS = [
+      { id: 'f1', name: '壽司', icon: '🍣', repoFile: './food1.png', imgData: '' },
+      { id: 'f2', name: 'PIZZA', icon: '🍕', repoFile: './food2.png', imgData: '' },
+      { id: 'f3', name: '燒賣', icon: 'siumai_svg', repoFile: './food3.png', imgData: '' },
+      { id: 'f4', name: '可樂', icon: '🥤', repoFile: './food4.png', imgData: '' }
+    ];
+
+    const STORAGE_KEY = 'ebenezer_github_takeaway_v5';
+
+    let appState = {
+      foods: JSON.parse(JSON.stringify(DEFAULT_FOODS)),
+      schoolName: '心光恩望學校',
+      schoolImgData: '',
+      theme: 'dark',
+      selectedVoiceURI: '',
+      pairStartIndex: 0,
+      selectedFoodId: null,
+      chosenFood: null,
+      schoolTapCount: 0,
+      isCalling: false,
+      lastSpeech: '請撳下面特大綠色按鈕，打電話叫外賣！'
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) {
+        if (Array.isArray(saved.foods) && saved.foods.length > 0) appState.foods = saved.foods;
+        if (saved.schoolName) appState.schoolName = saved.schoolName;
+        if (saved.schoolImgData) appState.schoolImgData = saved.schoolImgData;
+        if (saved.theme) appState.theme = saved.theme;
+        if (saved.selectedVoiceURI) appState.selectedVoiceURI = saved.selectedVoiceURI;
+      }
+    } catch (e) {}
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          foods: appState.foods,
+          schoolName: appState.schoolName,
+          schoolImgData: appState.schoolImgData,
+          theme: appState.theme,
+          selectedVoiceURI: appState.selectedVoiceURI
+        }));
+      } catch (e) {}
+    }
+
+    // ==================== 2. iPad 音效解鎖與 Google 粵語語音 ====================
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    document.addEventListener('touchstart', initAudio, { once: true, passive: true });
+
+    function playPhoneRing(onDone) {
+      initAudio();
+      if (!audioCtx) {
+        if (onDone) setTimeout(onDone, 900);
+        return;
+      }
+      [0, 0.55].forEach(offset => {
+        const start = audioCtx.currentTime + offset;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, start);
+        gain.gain.setValueAtTime(0.01, start);
+        gain.gain.linearRampToValueAtTime(0.28, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.36);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + 0.38);
+      });
+      if (onDone) setTimeout(onDone, 1050);
+    }
+
+    function playDoorbell() {
+      initAudio();
+      if (!audioCtx) return;
+      [
+        { freq: 659.25, t: 0, dur: 0.45 },
+        { freq: 523.25, t: 0.42, dur: 0.7 }
+      ].forEach(n => {
+        const start = audioCtx.currentTime + n.t;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.freq, start);
+        gain.gain.setValueAtTime(0.32, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + n.dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + n.dur + 0.02);
+      });
+    }
+
+    let googleCantoneseVoice = null;
+    function loadGoogleCantoneseVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return;
+
+      const googleHKVoices = voices.filter(v =>
+        v.name.toLowerCase().includes('google') &&
+        (v.lang === 'zh-HK' || v.lang === 'zh_HK' || v.lang.toLowerCase().includes('hk') || v.name.includes('粵語') || v.name.includes('Cantonese'))
+      );
+
+      const fallbackHKVoices = voices.filter(v =>
+        v.lang === 'zh-HK' ||
+        v.lang === 'zh_HK' ||
+        v.lang.toLowerCase().includes('hk') ||
+        v.name.includes('粵語') ||
+        v.name.includes('Cantonese') ||
+        v.name.includes('香港')
+      );
+
+      const primaryVoice = googleHKVoices[0] || fallbackHKVoices[0] || null;
+
+      if (appState.selectedVoiceURI) {
+        googleCantoneseVoice = voices.find(v => v.voiceURI === appState.selectedVoiceURI) || primaryVoice;
+      } else {
+        googleCantoneseVoice = primaryVoice;
+      }
+
+      const selectEl = document.getElementById('voiceSelect');
+      if (selectEl) {
+        const currentSelected = appState.selectedVoiceURI || (googleCantoneseVoice ? googleCantoneseVoice.voiceURI : '');
+        selectEl.innerHTML = '';
+        const listToShow = googleHKVoices.length > 0 ? googleHKVoices : (fallbackHKVoices.length > 0 ? fallbackHKVoices : voices);
+        listToShow.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})`;
+          if (v.voiceURI === currentSelected) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      loadGoogleCantoneseVoices();
+      window.speechSynthesis.onvoiceschanged = loadGoogleCantoneseVoices;
+    }
+
+    // 修正英文單字讀音（避免全大寫 PIZZA 被逐個英文字母拼讀）
+    function normalizePronunciation(rawText) {
+      return String(rawText || '').replace(/\bPIZZA\b/gi, 'pizza');
+    }
+
+    function speakHK(text, icon = '🗣️', onEndCallback = null) {
+      appState.lastSpeech = text;
+      document.getElementById('promptText').textContent = text;
+      document.getElementById('promptIcon').textContent = icon;
+
+      if (!('speechSynthesis' in window) || !text) {
+        if (onEndCallback) setTimeout(onEndCallback, 1200);
+        return;
+      }
+
+      let fired = false;
+      const done = () => {
+        if (fired) return;
+        fired = true;
+        if (onEndCallback) onEndCallback();
+      };
+
+      const spokenText = normalizePronunciation(text);
+      const fallbackTimer = setTimeout(done, Math.max(1800, spokenText.length * 260 + 700));
+
+      try {
+        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        if (!googleCantoneseVoice) loadGoogleCantoneseVoices();
+        const u = new SpeechSynthesisUtterance(spokenText);
+        u.lang = 'zh-HK';
+        if (googleCantoneseVoice) u.voice = googleCantoneseVoice;
+        u.rate = 0.9;
+        u.pitch = 1.05;
+        u.onend = () => {
+          clearTimeout(fallbackTimer);
+          setTimeout(done, 350);
+        };
+        u.onerror = () => {
+          clearTimeout(fallbackTimer);
+          done();
+        };
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        clearTimeout(fallbackTimer);
+        done();
+      }
+    }
+
+    function repeatCurrentPrompt() {
+      initAudio();
+      speakHK(appState.lastSpeech, document.getElementById('promptIcon').textContent);
+    }
+
+    // ==================== 3. 流程控制 ====================
+    function showStep(stepId) {
+      ['stepCall', 'stepPickFood', 'stepPickSchool', 'stepWaiting', 'stepDone'].forEach(id => {
+        const el = document.getElementById(id);
+        if (id === stepId) {
+          el.classList.add('active');
+        } else {
+          el.classList.remove('active');
+        }
+      });
+    }
+
+    function makePhoneCall() {
+      if (appState.isCalling) return;
+      appState.isCalling = true;
+      initAudio();
+
+      const btn = document.getElementById('callPhoneBtn');
+      const hint = document.getElementById('callSubHint');
+      btn.classList.add('speaking-glow');
+      hint.textContent = '📞 撥號接通中...';
+      document.getElementById('promptText').textContent = '📞 撥號接通中...';
+
+      playPhoneRing(() => {
+        hint.textContent = '🗣️ 系統幫你講緊：「你好，我想叫外賣！」';
+        speakHK('你好，我想叫外賣！', '📞', () => {
+          btn.classList.remove('speaking-glow');
+          hint.textContent = '（撳一掣，系統幫你講：「你好，我想叫外賣」）';
+          appState.isCalling = false;
+          appState.pairStartIndex = 0;
+          appState.selectedFoodId = null;
+          showStep('stepPickFood');
+          renderTwoFoodCards(true);
+        });
+      });
+    }
+
+    // 渲染單張食物圖片（優先用老師上傳的相片 -> 其次試 GitHub 專案內的 food1.png -> 最後自動退回特大圖示）
+    function getFallbackVisualHTML(icon) {
+      if (icon === 'siumai_svg') {
+        return `<svg viewBox="0 0 240 200" style="width:85%;height:85%;max-height:240px;" aria-label="燒賣">
+          <ellipse cx="120" cy="155" rx="95" ry="26" fill="#B45309" stroke="#FDE047" stroke-width="5"/>
+          <path d="M25 140 Q120 175 215 140 L215 158 Q120 192 25 158 Z" fill="#92400E" stroke="#FDE047" stroke-width="4"/>
+          <path d="M45 92 L52 142 Q80 154 108 142 L115 92 Z" fill="#FACC15" stroke="#000000" stroke-width="5" stroke-linejoin="round"/>
+          <ellipse cx="80" cy="92" rx="35" ry="15" fill="#FDE047" stroke="#000000" stroke-width="5"/>
+          <circle cx="80" cy="91" r="10" fill="#EF4444" stroke="#000000" stroke-width="3"/>
+          <path d="M125 92 L132 142 Q160 154 188 142 L195 92 Z" fill="#FACC15" stroke="#000000" stroke-width="5" stroke-linejoin="round"/>
+          <ellipse cx="160" cy="92" rx="35" ry="15" fill="#FDE047" stroke="#000000" stroke-width="5"/>
+          <circle cx="160" cy="91" r="10" fill="#EF4444" stroke="#000000" stroke-width="3"/>
+          <path d="M85 62 L91 108 Q120 118 149 108 L155 62 Z" fill="#FACC15" stroke="#000000" stroke-width="5" stroke-linejoin="round"/>
+          <ellipse cx="120" cy="62" rx="35" ry="15" fill="#FDE047" stroke="#000000" stroke-width="5"/>
+          <circle cx="120" cy="61" r="10" fill="#EF4444" stroke="#000000" stroke-width="3"/>
+        </svg>`;
+      }
+      return `<span class="food-emoji">${icon || '🍱'}</span>`;
+    }
+
+    function createFoodVisualHTML(item) {
+      const src = item.imgData || item.repoFile || '';
+      const fallbackHTML = getFallbackVisualHTML(item.icon);
+      if (!src) {
+        return fallbackHTML;
+      }
+      return `<img src="${src}" alt="${item.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">${fallbackHTML}</div>`;
+    }
+
+    function renderTwoFoodCards(autoSpeakPrompt = true) {
+      const grid = document.getElementById('twoFoodChoicesGrid');
+      const list = appState.foods;
+      if (!list || list.length === 0) return;
+
+      grid.innerHTML = '';
+
+      const pair = [];
+      pair.push(list[appState.pairStartIndex % list.length]);
+      if (list.length > 1) {
+        pair.push(list[(appState.pairStartIndex + 1) % list.length]);
+      }
+
+      const borderClasses = ['border-yellow', 'border-cyan'];
+
+      pair.forEach((item, idx) => {
+        const isSelectedOnce = (appState.selectedFoodId === item.id);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `big-btn food-card ${borderClasses[idx % 2]} ${isSelectedOnce ? 'speaking-glow selected-once' : ''}`;
+
+        card.innerHTML = `
+          <div class="food-img-wrap">
+            ${createFoodVisualHTML(item)}
+          </div>
+          <div class="food-footer">
+            <h2 class="food-name">${item.name}</h2>
+            <div class="food-badge ${isSelectedOnce ? 'ready' : ''}">
+              ${isSelectedOnce ? '✅ 再撳多一次就直接落單！' : '👆 撳一下聽名稱'}
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => handleFoodCardTap(item));
+        grid.appendChild(card);
+      });
+
+      if (autoSpeakPrompt) {
+        if (pair.length === 2) {
+          speakHK(`你想買邊樣外賣？有${pair[0].name}，同埋${pair[1].name}。撳一下聽名，再撳多一次就落單！`, '🍱');
+        } else {
+          speakHK(`你想買${pair[0].name}嗎？撳多一次就落單！`, '🍱');
+        }
+      }
+    }
+
+    function handleFoodCardTap(item) {
+      initAudio();
+
+      if (appState.selectedFoodId === item.id) {
+        appState.chosenFood = item;
+        appState.selectedFoodId = null;
+        goToSchoolStep();
+      } else {
+        appState.selectedFoodId = item.id;
+        renderTwoFoodCards(false);
+        const promptIcon = (item.icon && item.icon !== 'siumai_svg') ? item.icon : '🍱';
+        speakHK(`${item.name}。再撳多一次就落單！`, promptIcon);
+      }
+    }
+
+    function nextFoodPair() {
+      initAudio();
+      appState.selectedFoodId = null;
+      appState.pairStartIndex = (appState.pairStartIndex + 2) % appState.foods.length;
+      renderTwoFoodCards(true);
+    }
+
+    function goToSchoolStep() {
+      const foodName = appState.chosenFood ? appState.chosenFood.name : '外賣';
+      appState.schoolTapCount = 0;
+
+      const schoolVisual = document.getElementById('schoolVisualBox');
+      const schoolSrc = appState.schoolImgData || './school.png';
+      schoolVisual.innerHTML = `<img src="${schoolSrc}" alt="${appState.schoolName}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';" /><span style="display:none;">🏫</span>`;
+      document.getElementById('schoolBigName').textContent = appState.schoolName;
+
+      const badge = document.getElementById('schoolActionBadge');
+      badge.className = '';
+      badge.textContent = '👆 撳一下聽地址，再撳多一次確認！';
+      document.getElementById('schoolConfirmBtn').classList.remove('speaking-glow');
+
+      showStep('stepPickSchool');
+      speakHK(`我要買${foodName}。請問送去邊間學校？撳下面大按鈕確認送去${appState.schoolName}。`, '🏫');
+    }
+
+    function handleSchoolClick() {
+      initAudio();
+      const btn = document.getElementById('schoolConfirmBtn');
+      const badge = document.getElementById('schoolActionBadge');
+
+      if (appState.schoolTapCount === 0) {
+        appState.schoolTapCount = 1;
+        btn.classList.add('speaking-glow');
+        badge.classList.add('confirmed-once');
+        badge.textContent = '✅ 再撳多一次確認送去呢度！';
+        speakHK(`送去${appState.schoolName}。再撳多一次確認！`, '🏫');
+      } else {
+        btn.classList.remove('speaking-glow');
+        goToWaitingStep();
+      }
+    }
+
+    function backToFood() {
+      initAudio();
+      appState.selectedFoodId = null;
+      showStep('stepPickFood');
+      renderTwoFoodCards(true);
+    }
+
+    function goToWaitingStep() {
+      const foodName = appState.chosenFood ? appState.chosenFood.name : '外賣';
+      document.getElementById('waitingOrderInfo').textContent = `外賣員正在送「${foodName}」去「${appState.schoolName}」`;
+      showStep('stepWaiting');
+      speakHK(`唔該送去${appState.schoolName}！落單成功啦，請耐心等待外賣員送到。`, '⏳');
+    }
+
+    function launchCelebrationParticles() {
+      const emojis = ['🎉', '🎊', '⭐', '👏', '✨'];
+      for (let i = 0; i < 24; i++) {
+        const el = document.createElement('div');
+        el.className = 'particle';
+        el.textContent = emojis[i % emojis.length];
+        el.style.left = Math.random() * 92 + 'vw';
+        el.style.top = '-40px';
+        document.body.appendChild(el);
+
+        const duration = 1800 + Math.random() * 1400;
+        const drift = (Math.random() - 0.5) * 180;
+        el.animate([
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${drift}px, 95vh) rotate(${Math.random() * 540}deg)`, opacity: 0 }
+        ], { duration, easing: 'ease-out' }).onfinish = () => el.remove();
+      }
+    }
+
+    function arriveAtSchool() {
+      initAudio();
+      playDoorbell();
+      const foodName = appState.chosenFood ? appState.chosenFood.name : '外賣';
+
+      document.getElementById('doneHeadline').textContent = `外賣送到${appState.schoolName}啦！`;
+      document.getElementById('doneSummary').textContent = `你成功買到「${foodName}」！記得同外賣員同學講聲多謝晒！`;
+      showStep('stepDone');
+      launchCelebrationParticles();
+
+      setTimeout(() => {
+        speakHK(`叮咚！${foodName}送到${appState.schoolName}啦！多謝外賣員，辛苦晒！`, '🎉');
+      }, 650);
+    }
+
+    function speakThankYou() {
+      initAudio();
+      speakHK('多謝外賣員，辛苦晒！', '🙏');
+    }
+
+    function goHome() {
+      initAudio();
+      appState.isCalling = false;
+      appState.selectedFoodId = null;
+      appState.chosenFood = null;
+      appState.schoolTapCount = 0;
+      showStep('stepCall');
+      speakHK('請撳下面特大綠色按鈕，打電話叫外賣！', '📞');
+    }
+
+    // ==================== 4. 老師設定與 iPad 相簿上傳面板 ====================
+    document.getElementById('teacherBtn').addEventListener('click', () => {
+      initAudio();
+      loadGoogleCantoneseVoices();
+      document.getElementById('schoolNameInput').value = appState.schoolName;
+      renderFoodEditor();
+      document.getElementById('teacherModal').classList.add('open');
+    });
+
+    document.getElementById('voiceSelect').addEventListener('change', (e) => {
+      appState.selectedVoiceURI = e.target.value;
+      loadGoogleCantoneseVoices();
+      saveAppState();
+    });
+
+    function testVoiceSample() {
+      initAudio();
+      loadGoogleCantoneseVoices();
+      speakHK('你好，我想叫外賣，唔該送去心光恩望學校！', '🔊');
+    }
+
+    document.getElementById('closeTeacherBtn').addEventListener('click', () => {
+      const val = document.getElementById('schoolNameInput').value.trim();
+      if (val) appState.schoolName = val;
+      saveAppState();
+      document.getElementById('teacherModal').classList.remove('open');
+      if (document.getElementById('stepPickFood').classList.contains('active')) {
+        renderTwoFoodCards(false);
+      }
+      if (document.getElementById('stepPickSchool').classList.contains('active')) {
+        document.getElementById('schoolBigName').textContent = appState.schoolName;
+      }
+    });
+
+    document.getElementById('schoolImgUpload').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, (dataUrl) => {
+        appState.schoolImgData = dataUrl;
+        saveAppState();
+        speakHK('已更新學校相片');
+      });
+    });
+
+    document.getElementById('batchFoodUpload').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      let loadedCount = 0;
+      files.forEach((file, idx) => {
+        compressImageFile(file, (dataUrl) => {
+          const cleanName = file.name.replace(/\.[^/.]+$/, '') || `食物 ${appState.foods.length + 1}`;
+          appState.foods.push({
+            id: 'food_' + Date.now() + '_' + idx,
+            name: cleanName,
+            icon: '🍱',
+            repoFile: '',
+            imgData: dataUrl
+          });
+          loadedCount++;
+          if (loadedCount === files.length) {
+            saveAppState();
+            renderFoodEditor();
+            speakHK(`已從相簿加入${files.length}張相片，請在下面修改食物名稱。`);
+          }
+        });
+      });
+      e.target.value = '';
+    });
+
+    function clearSchoolImg() {
+      appState.schoolImgData = '';
+      saveAppState();
+      speakHK('已恢復使用專案 school.png 或預設圖示');
+    }
+
+    function setTheme(theme) {
+      appState.theme = theme;
+      if (theme === 'light') {
+        document.body.classList.add('light-mode');
+      } else {
+        document.body.classList.remove('light-mode');
+      }
+      saveAppState();
+    }
+
+    function compressImageFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxSide = 650;
+          const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+          canvas.width = img.width * ratio;
+          canvas.height = img.height * ratio;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderFoodEditor() {
+      const container = document.getElementById('foodEditorList');
+      container.innerHTML = '';
+
+      appState.foods.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'editor-item';
+        const inputId = `foodImg_${idx}`;
+        const previewSrc = item.imgData || item.repoFile || '';
+
+        row.innerHTML = `
+          <div class="editor-thumb">
+            ${previewSrc
+              ? `<img src="${previewSrc}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">${item.icon === 'siumai_svg' ? getFallbackVisualHTML('siumai_svg') : `<span style="font-size:2.8rem;">${item.icon || '🍱'}</span>`}</div>`
+              : (item.icon === 'siumai_svg' ? getFallbackVisualHTML('siumai_svg') : `<span style="font-size:2.8rem;">${item.icon || '🍱'}</span>`)
+            }
+          </div>
+          <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:8px;">
+            <div class="flex-row">
+              <span style="font-size:0.85rem;color:#94A3B8;font-weight:800;">名稱：</span>
+              <input type="text" value="${item.name}" class="food-name-input text-inp" style="padding:6px 10px;font-size:1rem;" />
+            </div>
+            <div class="flex-row">
+              <span style="font-size:0.85rem;color:#94A3B8;font-weight:800;">圖示：</span>
+              <input type="text" value="${item.icon === 'siumai_svg' ? '燒賣圖案' : (item.icon || '')}" class="food-icon-input text-inp" style="max-width:110px;padding:6px 10px;text-align:center;" />
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label for="${inputId}" class="action-pill" style="text-align:center;">📸 iPad 選圖</label>
+            <input type="file" id="${inputId}" accept="image/*" style="display:none;" />
+            ${appState.foods.length > 1 ? `<button type="button" class="del-food-btn action-pill red">🗑️ 刪除</button>` : ''}
+          </div>
+        `;
+
+        row.querySelector('.food-name-input').addEventListener('input', (e) => {
+          appState.foods[idx].name = e.target.value;
+          saveAppState();
+        });
+
+        row.querySelector('.food-icon-input').addEventListener('input', (e) => {
+          if (e.target.value !== '燒賣圖案') {
+            appState.foods[idx].icon = e.target.value;
+          }
+          appState.foods[idx].imgData = '';
+          appState.foods[idx].repoFile = '';
+          saveAppState();
+          renderFoodEditor();
+        });
+
+        row.querySelector(`#${inputId}`).addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          compressImageFile(file, (dataUrl) => {
+            appState.foods[idx].imgData = dataUrl;
+            saveAppState();
+            renderFoodEditor();
+          });
+        });
+
+        const delBtn = row.querySelector('.del-food-btn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            appState.foods.splice(idx, 1);
+            saveAppState();
+            renderFoodEditor();
+          });
+        }
+
+        container.appendChild(row);
+      });
+    }
+
+    function addNewFood() {
+      appState.foods.push({
+        id: 'food_' + Date.now(),
+        name: '新食物',
+        icon: '🍔',
+        repoFile: '',
+        imgData: ''
+      });
+      saveAppState();
+      renderFoodEditor();
+    }
+
+    function resetFoods() {
+      appState.foods = JSON.parse(JSON.stringify(DEFAULT_FOODS));
+      saveAppState();
+      renderFoodEditor();
+      speakHK('已恢復預設食物');
+    }
+
+    setTheme(appState.theme);
+  </script>
+</body>
+</html>
